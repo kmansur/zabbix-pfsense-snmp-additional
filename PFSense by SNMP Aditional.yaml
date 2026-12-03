@@ -1,0 +1,148 @@
+zabbix_export:
+  version: '8.0'
+  template_groups:
+    - uuid: 7df96b18c230490a9a0a9e2307226338
+      name: Templates
+  templates:
+    - uuid: 6b5dad539afa4d9f8be1dca2d3c61eb3
+      template: 'PFSense by SNMP Aditional'
+      name: 'PFSense by SNMP Aditional'
+      groups:
+        - name: Templates
+      items:
+        - uuid: e758fa0f02c5413fba36ad7831680551
+          name: 'Kea-DHCP4 server status'
+          type: SNMP_AGENT
+          snmp_oid: '.1.3.6.1.2.1.25.4.2.1.7["index",".1.3.6.1.2.1.25.4.2.1.2","kea-dhcp4"]​'
+          key: pfsense.keadhcp4.status
+          history: 7d
+          description: |
+            MIB: HOST-RESOURCES-MIB
+            The status of DHCP server process.
+          preprocessing:
+            - type: CHECK_NOT_SUPPORTED
+              parameters:
+                - '-1'
+              error_handler: CUSTOM_VALUE
+              error_handler_params: '0'
+          tags:
+            - tag: component
+              value: application
+          triggers:
+            - uuid: 9f806942ca2e422b9236af30e2ee587f
+              expression: 'last(/PFSense by SNMP Aditional/pfsense.keadhcp4.status)=0'
+              name: 'PFSense: Kea-DHCP4 server is not running'
+              opdata: 'Current state: {ITEM.LASTVALUE1}'
+              priority: AVERAGE
+              description: 'Please check DHCP server settings https://docs.netgate.com/pfsense/en/latest/services/dhcp/index.html'
+              tags:
+                - tag: scope
+                  value: availability
+        - uuid: 5b5438166b2347bcb991caf8ddc319b1
+          name: 'Kea-DHCP6 server status'
+          type: SNMP_AGENT
+          snmp_oid: '.1.3.6.1.2.1.25.4.2.1.7["index",".1.3.6.1.2.1.25.4.2.1.2","kea-dhcp6"]​'
+          key: pfsense.keadhcp6.status
+          history: 7d
+          status: DISABLED
+          description: |
+            MIB: HOST-RESOURCES-MIB
+            The status of DHCP server process.
+          preprocessing:
+            - type: CHECK_NOT_SUPPORTED
+              parameters:
+                - '-1'
+              error_handler: CUSTOM_VALUE
+              error_handler_params: '0'
+          tags:
+            - tag: component
+              value: application
+          triggers:
+            - uuid: 89bb833f3f6c48b780cef329ce1f1850
+              expression: 'last(/PFSense by SNMP Aditional/pfsense.keadhcp6.status)=0'
+              name: 'PFSense: Kea-DHCP6 server is not running'
+              opdata: 'Current state: {ITEM.LASTVALUE1}'
+              priority: AVERAGE
+              description: 'Please check DHCP server settings https://docs.netgate.com/pfsense/en/latest/services/dhcp/index.html'
+              tags:
+                - tag: scope
+                  value: availability
+        - uuid: fd9837df2835429d992c4ccec89dafa1
+          name: 'Load average (1m avg)'
+          type: DEPENDENT
+          key: 'system.cpu.load.avg1[laLoad.1]'
+          value_type: FLOAT
+          description: 'MIB: UCD-SNMP-MIB'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$[?(@.laName == ''Load-1'')].laLoad.first()'
+          master_item:
+            key: system.cpu.load.walk
+          tags:
+            - tag: component
+              value: cpu
+        - uuid: 8ba9c82416324f4580cff32ae79b7a3b
+          name: 'Load average (5m avg)'
+          type: DEPENDENT
+          key: 'system.cpu.load.avg5[laLoad.2]'
+          value_type: FLOAT
+          description: 'MIB: UCD-SNMP-MIB'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$[?(@.laName == ''Load-5'')].laLoad.first()'
+          master_item:
+            key: system.cpu.load.walk
+          tags:
+            - tag: component
+              value: cpu
+        - uuid: 61b52cb29fc341f786fbb4b96ab9bef3
+          name: 'Load average (15m avg)'
+          type: DEPENDENT
+          key: 'system.cpu.load.avg15[laLoad.3]'
+          value_type: FLOAT
+          description: 'MIB: UCD-SNMP-MIB'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$[?(@.laName == ''Load-15'')].laLoad.first()'
+          master_item:
+            key: system.cpu.load.walk
+          tags:
+            - tag: component
+              value: cpu
+        - uuid: 032a38f733be4042acf579e5a9c12413
+          name: 'SNMP walk CPU load averages'
+          type: SNMP_AGENT
+          snmp_oid: 'walk[1.3.6.1.4.1.2021.10.1.2,1.3.6.1.4.1.2021.10.1.3]'
+          key: system.cpu.load.walk
+          value_type: TEXT
+          description: |
+            MIB: UCD-SNMP-MIB
+            SNMP walk through laTable. The collected data used in dependent CPU load average items.
+          preprocessing:
+            - type: SNMP_WALK_TO_JSON
+              parameters:
+                - laName
+                - 1.3.6.1.4.1.2021.10.1.2
+                - '0'
+                - laLoad
+                - 1.3.6.1.4.1.2021.10.1.3
+                - '0'
+          tags:
+            - tag: component
+              value: cpu
+            - tag: component
+              value: raw
+        - uuid: cf9bd4c5fc584703bbe0ea9f1ca3f68e
+          name: 'Memory utilization'
+          type: CALCULATED
+          key: 'vm.memory.util[snmp]'
+          value_type: FLOAT
+          units: '%'
+          params: '(last(//vm.memory.total[memTotalReal.0])-(last(//vm.memory.free[memAvailReal.0])+last(//vm.memory.buffers[memBuffer.0])+last(//vm.memory.cached[memCached.0])))/last(//vm.memory.total[memTotalReal.0])*100'
+          description: 'Please note that memory utilization is a rough estimate, since memory available is calculated as free+buffers+cached, which is not 100% accurate, but the best we can get using SNMP.'
+          tags:
+            - tag: component
+              value: memory
