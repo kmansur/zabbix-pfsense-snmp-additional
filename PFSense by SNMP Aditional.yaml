@@ -1,216 +1,803 @@
 zabbix_export:
   version: '8.0'
   template_groups:
-    - uuid: 7df96b18c230490a9a0a9e2307226338
-      name: Templates
+  - uuid: 7df96b18c230490a9a0a9e2307226338
+    name: Templates
   templates:
-    - uuid: 6b5dad539afa4d9f8be1dca2d3c61eb3
-      template: 'PFSense by SNMP Aditional'
-      name: 'PFSense by SNMP Aditional'
-      groups:
-        - name: Templates
-      items:
-        - uuid: a791e49b7a3c4561ad710f360c873001
-          name: 'Total memory'
-          type: SNMP_AGENT
-          snmp_oid: '1.3.6.1.4.1.2021.4.5.0'
-          key: 'vm.memory.total[memTotalReal.0]'
-          delay: 1m
-          history: 7d
-          value_type: UNSIGNED
-          units: B
-          description: 'MIB: UCD-SNMP-MIB. memTotalReal.0 is reported in KiB and converted to bytes.'
-          preprocessing:
-            - type: MULTIPLIER
-              parameters:
-                - '1024'
+  - uuid: 6b5dad539afa4d9f8be1dca2d3c61eb3
+    template: PFSense by SNMP Aditional
+    name: PFSense by SNMP Aditional
+    groups:
+    - name: Templates
+    items:
+    - uuid: a791e49b7a3c4561ad710f360c873001
+      name: Total memory
+      type: SNMP_AGENT
+      snmp_oid: 1.3.6.1.4.1.2021.4.5.0
+      key: vm.memory.total[memTotalReal.0]
+      delay: 1m
+      history: 7d
+      value_type: UNSIGNED
+      units: B
+      description: 'MIB: UCD-SNMP-MIB. memTotalReal.0 is reported in KiB and converted to bytes.'
+      preprocessing:
+      - type: MULTIPLIER
+        parameters:
+        - '1024'
+      tags:
+      - tag: component
+        value: memory
+    - uuid: a791e49b7a3c4561ad710f360c873002
+      name: Free memory
+      type: SNMP_AGENT
+      snmp_oid: 1.3.6.1.4.1.2021.4.6.0
+      key: vm.memory.free[memAvailReal.0]
+      delay: 1m
+      history: 7d
+      value_type: UNSIGNED
+      units: B
+      description: 'MIB: UCD-SNMP-MIB. memAvailReal.0 is reported in KiB and converted to bytes.'
+      preprocessing:
+      - type: MULTIPLIER
+        parameters:
+        - '1024'
+      tags:
+      - tag: component
+        value: memory
+    - uuid: a791e49b7a3c4561ad710f360c873003
+      name: Memory buffers
+      type: SNMP_AGENT
+      snmp_oid: 1.3.6.1.4.1.2021.4.14.0
+      key: vm.memory.buffers[memBuffer.0]
+      delay: 1m
+      history: 7d
+      value_type: UNSIGNED
+      units: B
+      description: 'MIB: UCD-SNMP-MIB. memBuffer.0 is reported in KiB and converted to bytes.'
+      preprocessing:
+      - type: MULTIPLIER
+        parameters:
+        - '1024'
+      tags:
+      - tag: component
+        value: memory
+    - uuid: a791e49b7a3c4561ad710f360c873004
+      name: Cached memory
+      type: SNMP_AGENT
+      snmp_oid: 1.3.6.1.4.1.2021.4.15.0
+      key: vm.memory.cached[memCached.0]
+      delay: 1m
+      history: 7d
+      value_type: UNSIGNED
+      units: B
+      description: 'MIB: UCD-SNMP-MIB. memCached.0 is reported in KiB and converted to bytes.'
+      preprocessing:
+      - type: MULTIPLIER
+        parameters:
+        - '1024'
+      tags:
+      - tag: component
+        value: memory
+    - uuid: e758fa0f02c5413fba36ad7831680551
+      name: Kea-DHCP4 server status
+      type: DEPENDENT
+      key: pfsense.keadhcp4.status
+      history: 7d
+      description: 0=process absent from a successfully collected table; 1=at least one process is loaded (SNMP states 1, 2 or 3); 4=all matching processes invalid.
+        Collection or parsing errors are not converted into process absence. Presence does not test DHCP responses.
+      preprocessing:
+      - type: JAVASCRIPT
+        parameters:
+        - 'var rows = JSON.parse(value); if (!Array.isArray(rows)) { throw ''Expected process array''; } var found = rows.filter(function (r) { return r.hrSWRunName
+          === ''kea-dhcp4''; }); if (!found.length) { return 0; } var states = found.map(function (r) { var n = Number(r.hrSWRunStatus); if (n < 1 || n > 4 || Math.floor(n)
+          !== n) { throw ''Invalid process state''; } return n; }); return states.some(function (n) { return n !== 4; }) ? 1 : 4;'
+      tags:
+      - tag: component
+        value: application
+      triggers:
+      - uuid: 9f806942ca2e422b9236af30e2ee587f
+        expression: '{$PFSENSE.KEA4.ENABLED}=1 and (last(/PFSense by SNMP Aditional/pfsense.keadhcp4.status)=0 or last(/PFSense by SNMP Aditional/pfsense.keadhcp4.status)=4)'
+        name: 'PFSense: Kea-DHCP4 process is absent or invalid'
+        opdata: 'Current state: {ITEM.LASTVALUE1}'
+        priority: AVERAGE
+        description: Please check DHCP server settings https://docs.netgate.com/pfsense/en/latest/services/dhcp/index.html
+        tags:
+        - tag: scope
+          value: availability
+      master_item:
+        key: pfsense.additional.process.walk
+    - uuid: 5b5438166b2347bcb991caf8ddc319b1
+      name: Kea-DHCP6 server status
+      type: DEPENDENT
+      key: pfsense.keadhcp6.status
+      history: 7d
+      status: DISABLED
+      description: 0=process absent from a successfully collected table; 1=at least one process is loaded (SNMP states 1, 2 or 3); 4=all matching processes invalid.
+        Collection or parsing errors are not converted into process absence. Presence does not test DHCP responses.
+      preprocessing:
+      - type: JAVASCRIPT
+        parameters:
+        - 'var rows = JSON.parse(value); if (!Array.isArray(rows)) { throw ''Expected process array''; } var found = rows.filter(function (r) { return r.hrSWRunName
+          === ''kea-dhcp6''; }); if (!found.length) { return 0; } var states = found.map(function (r) { var n = Number(r.hrSWRunStatus); if (n < 1 || n > 4 || Math.floor(n)
+          !== n) { throw ''Invalid process state''; } return n; }); return states.some(function (n) { return n !== 4; }) ? 1 : 4;'
+      tags:
+      - tag: component
+        value: application
+      triggers:
+      - uuid: 89bb833f3f6c48b780cef329ce1f1850
+        expression: '{$PFSENSE.KEA6.ENABLED}=1 and (last(/PFSense by SNMP Aditional/pfsense.keadhcp6.status)=0 or last(/PFSense by SNMP Aditional/pfsense.keadhcp6.status)=4)'
+        name: 'PFSense: Kea-DHCP6 process is absent or invalid'
+        opdata: 'Current state: {ITEM.LASTVALUE1}'
+        priority: AVERAGE
+        description: Please check DHCP server settings https://docs.netgate.com/pfsense/en/latest/services/dhcp/index.html
+        tags:
+        - tag: scope
+          value: availability
+      master_item:
+        key: pfsense.additional.process.walk
+    - uuid: fd9837df2835429d992c4ccec89dafa1
+      name: Load average (1m avg)
+      type: DEPENDENT
+      key: system.cpu.load.avg1[laLoad.1]
+      value_type: FLOAT
+      description: 'MIB: UCD-SNMP-MIB'
+      preprocessing:
+      - type: JSONPATH
+        parameters:
+        - $[?(@.laName == 'Load-1')].laLoad.first()
+      master_item:
+        key: system.cpu.load.walk
+      tags:
+      - tag: component
+        value: cpu
+    - uuid: 8ba9c82416324f4580cff32ae79b7a3b
+      name: Load average (5m avg)
+      type: DEPENDENT
+      key: system.cpu.load.avg5[laLoad.2]
+      value_type: FLOAT
+      description: 'MIB: UCD-SNMP-MIB'
+      preprocessing:
+      - type: JSONPATH
+        parameters:
+        - $[?(@.laName == 'Load-5')].laLoad.first()
+      master_item:
+        key: system.cpu.load.walk
+      tags:
+      - tag: component
+        value: cpu
+    - uuid: 61b52cb29fc341f786fbb4b96ab9bef3
+      name: Load average (15m avg)
+      type: DEPENDENT
+      key: system.cpu.load.avg15[laLoad.3]
+      value_type: FLOAT
+      description: 'MIB: UCD-SNMP-MIB'
+      preprocessing:
+      - type: JSONPATH
+        parameters:
+        - $[?(@.laName == 'Load-15')].laLoad.first()
+      master_item:
+        key: system.cpu.load.walk
+      tags:
+      - tag: component
+        value: cpu
+    - uuid: 032a38f733be4042acf579e5a9c12413
+      name: SNMP walk CPU load averages
+      type: SNMP_AGENT
+      snmp_oid: walk[1.3.6.1.4.1.2021.10.1.2,1.3.6.1.4.1.2021.10.1.3]
+      key: system.cpu.load.walk
+      value_type: TEXT
+      description: 'MIB: UCD-SNMP-MIB
+
+        SNMP walk through laTable. The collected data used in dependent CPU load average items.
+
+        '
+      preprocessing:
+      - type: SNMP_WALK_TO_JSON
+        parameters:
+        - laName
+        - 1.3.6.1.4.1.2021.10.1.2
+        - '0'
+        - laLoad
+        - 1.3.6.1.4.1.2021.10.1.3
+        - '0'
+      tags:
+      - tag: component
+        value: cpu
+      - tag: component
+        value: raw
+    - uuid: cf9bd4c5fc584703bbe0ea9f1ca3f68e
+      name: Memory utilization
+      type: CALCULATED
+      key: vm.memory.util[snmp]
+      value_type: FLOAT
+      units: '%'
+      params: (last(//vm.memory.total[memTotalReal.0])-(last(//vm.memory.free[memAvailReal.0])+last(//vm.memory.buffers[memBuffer.0])+last(//vm.memory.cached[memCached.0])))/last(//vm.memory.total[memTotalReal.0])*100
+      description: Please note that memory utilization is a rough estimate, since memory available is calculated as free+buffers+cached, which is not 100% accurate.
+        This estimate may differ from the pfSense dashboard, particularly with ZFS ARC.
+      tags:
+      - tag: component
+        value: memory
+      triggers:
+      - uuid: 925cd6dfa4064f4482988c301d428ed8
+        name: 'PFSense: High estimated memory utilization'
+        expression: min(/PFSense by SNMP Aditional/vm.memory.util[snmp],5m)>{$PFSENSE.MEMORY.UTIL.WARN}
+        priority: WARNING
+        tags:
+        - tag: scope
+          value: performance
+        recovery_mode: RECOVERY_EXPRESSION
+        recovery_expression: max(/PFSense by SNMP Aditional/vm.memory.util[snmp],5m)<{$PFSENSE.MEMORY.UTIL.RECOVERY}
+    - uuid: a4c030da85a542c6b4406293a6e6d758
+      name: Available memory (estimated)
+      type: CALCULATED
+      key: vm.memory.available[snmp]
+      delay: 1m
+      history: 7d
+      value_type: UNSIGNED
+      tags:
+      - tag: component
+        value: memory
+      params: last(/PFSense by SNMP Aditional/vm.memory.free[memAvailReal.0])+last(/PFSense by SNMP Aditional/vm.memory.buffers[memBuffer.0])+last(/PFSense by SNMP
+        Aditional/vm.memory.cached[memCached.0])
+      units: B
+    - uuid: 160cba5f177849b59228a6e95d525d94
+      name: Available memory in % (estimated)
+      type: CALCULATED
+      key: vm.memory.pavailable[snmp]
+      delay: 1m
+      history: 7d
+      value_type: FLOAT
+      tags:
+      - tag: component
+        value: memory
+      params: 100*last(/PFSense by SNMP Aditional/vm.memory.available[snmp])/last(/PFSense by SNMP Aditional/vm.memory.total[memTotalReal.0])
+      units: '%'
+    - uuid: 4a53f6a961584dc88612bbf01ec38a4f
+      name: Total swap space
+      type: SNMP_AGENT
+      key: system.swap.total[snmp]
+      delay: 1m
+      history: 7d
+      value_type: UNSIGNED
+      tags:
+      - tag: component
+        value: memory
+      snmp_oid: 1.3.6.1.4.1.2021.4.3.0
+      units: B
+      preprocessing:
+      - type: MULTIPLIER
+        parameters:
+        - '1024'
+    - uuid: afca56243630414abd3791bdd427df29
+      name: Free swap space
+      type: SNMP_AGENT
+      key: system.swap.free[snmp]
+      delay: 1m
+      history: 7d
+      value_type: UNSIGNED
+      tags:
+      - tag: component
+        value: memory
+      snmp_oid: 1.3.6.1.4.1.2021.4.4.0
+      units: B
+      preprocessing:
+      - type: MULTIPLIER
+        parameters:
+        - '1024'
+    - uuid: 40f53c21a6be4c4a84f85cf8dab55c92
+      name: Free swap space in %
+      type: CALCULATED
+      key: system.swap.pfree[snmp]
+      delay: 1m
+      history: 7d
+      value_type: FLOAT
+      tags:
+      - tag: component
+        value: memory
+      params: 100*(last(/PFSense by SNMP Aditional/system.swap.free[snmp])+(last(/PFSense by SNMP Aditional/system.swap.total[snmp])=0))/(last(/PFSense by SNMP Aditional/system.swap.total[snmp])+(last(/PFSense
+        by SNMP Aditional/system.swap.total[snmp])=0))
+      units: '%'
+      description: Returns 100 when total swap is zero; no swap alert is raised in this case.
+      triggers:
+      - uuid: 17b61e478b154e8d9a432b2447ea3d05
+        name: 'PFSense: Low free swap space'
+        expression: max(/PFSense by SNMP Aditional/system.swap.pfree[snmp],5m)<{$PFSENSE.SWAP.PFREE.MIN} and last(/PFSense by SNMP Aditional/system.swap.total[snmp])>0
+        priority: WARNING
+        tags:
+        - tag: scope
+          value: performance
+    - uuid: a10f0f8469454f0090159f657f763b1b
+      name: System name
+      type: SNMP_AGENT
+      key: pfsense.system.name
+      delay: 1h
+      history: 7d
+      value_type: CHAR
+      tags:
+      - tag: component
+        value: system
+      snmp_oid: 1.3.6.1.2.1.1.5.0
+    - uuid: 83f93c4db94a4ae593db83cbdfb18114
+      name: System description
+      type: SNMP_AGENT
+      key: pfsense.system.description
+      delay: 1h
+      history: 7d
+      value_type: TEXT
+      tags:
+      - tag: component
+        value: system
+      snmp_oid: 1.3.6.1.2.1.1.1.0
+    - uuid: 1cbec7b864ab4bcaa3a81c451069a9d1
+      name: System uptime
+      type: SNMP_AGENT
+      key: pfsense.system.uptime
+      delay: 1m
+      history: 7d
+      value_type: UNSIGNED
+      tags:
+      - tag: component
+        value: system
+      snmp_oid: 1.3.6.1.2.1.25.1.1.0
+      units: uptime
+      preprocessing:
+      - type: MULTIPLIER
+        parameters:
+        - '0.01'
+      triggers:
+      - uuid: 2aaae609cb944ffbbcaa844e8dfc7d76
+        name: 'PFSense: System has recently restarted'
+        expression: last(/PFSense by SNMP Aditional/pfsense.system.uptime)<10m
+        priority: INFO
+        tags:
+        - tag: scope
+          value: performance
+      description: Host uptime (not SNMP daemon uptime). TimeTicks wraps after approximately 497 days; validate reset events before treating them as a reboot.
+    - uuid: 2621172b31b44e759f2180b9c520d7e6
+      name: Number of processes
+      type: SNMP_AGENT
+      key: pfsense.system.processes
+      delay: 1m
+      history: 7d
+      value_type: UNSIGNED
+      tags:
+      - tag: component
+        value: system
+      snmp_oid: 1.3.6.1.2.1.25.1.6.0
+    - uuid: fb41fabc93774d76af76ae7fa23951bf
+      name: Number of user sessions
+      type: SNMP_AGENT
+      key: pfsense.system.users
+      delay: 1m
+      history: 7d
+      value_type: UNSIGNED
+      tags:
+      - tag: component
+        value: system
+      snmp_oid: 1.3.6.1.2.1.25.1.5.0
+    - uuid: 42e72665811f4b4faab04b914393fd59
+      name: CPU utilization (average)
+      type: CALCULATED
+      key: pfsense.cpu.util
+      delay: 1m
+      history: 7d
+      value_type: FLOAT
+      tags:
+      - tag: component
+        value: cpu
+      params: avg(last_foreach(//pfsense.cpu.util[*]))
+      units: '%'
+      triggers:
+      - uuid: 24ef89d18db345ac9a951320b955056f
+        name: 'PFSense: High CPU utilization'
+        expression: min(/PFSense by SNMP Aditional/pfsense.cpu.util,5m)>{$PFSENSE.CPU.UTIL.WARN}
+        priority: WARNING
+        tags:
+        - tag: scope
+          value: performance
+        recovery_mode: RECOVERY_EXPRESSION
+        recovery_expression: max(/PFSense by SNMP Aditional/pfsense.cpu.util,5m)<{$PFSENSE.CPU.UTIL.RECOVERY}
+    - uuid: 5e64e4e9cc2442de90b6e0d1defb950c
+      name: Number of discovered logical CPUs
+      type: CALCULATED
+      key: pfsense.cpu.count
+      delay: 1m
+      history: 7d
+      value_type: UNSIGNED
+      tags:
+      - tag: component
+        value: cpu
+      params: count(last_foreach(//pfsense.cpu.util[*]))
+    - uuid: e893496f570b4d93b7ef0b9622ba59eb
+      name: Load average per CPU (1m)
+      type: CALCULATED
+      key: pfsense.cpu.load.percpu[1]
+      delay: 1m
+      history: 7d
+      value_type: FLOAT
+      tags:
+      - tag: component
+        value: cpu
+      params: last(/PFSense by SNMP Aditional/system.cpu.load.avg1[laLoad.1])/last(/PFSense by SNMP Aditional/pfsense.cpu.count)
+      triggers:
+      - uuid: 06fdcfc3b1624125ad874dd897ab77be
+        name: 'PFSense: Sustained high load per CPU'
+        expression: min(/PFSense by SNMP Aditional/pfsense.cpu.load.percpu[1],5m)>{$PFSENSE.LOAD.PERCPU.WARN}
+        priority: WARNING
+        tags:
+        - tag: scope
+          value: performance
+    - uuid: 9002a7ce9ac84bf7b120236392968cf2
+      name: Load average per CPU (5m)
+      type: CALCULATED
+      key: pfsense.cpu.load.percpu[5]
+      delay: 1m
+      history: 7d
+      value_type: FLOAT
+      tags:
+      - tag: component
+        value: cpu
+      params: last(/PFSense by SNMP Aditional/system.cpu.load.avg5[laLoad.2])/last(/PFSense by SNMP Aditional/pfsense.cpu.count)
+    - uuid: 779053bf73864b7fa4c7ec30608a241c
+      name: Load average per CPU (15m)
+      type: CALCULATED
+      key: pfsense.cpu.load.percpu[15]
+      delay: 1m
+      history: 7d
+      value_type: FLOAT
+      tags:
+      - tag: component
+        value: cpu
+      params: last(/PFSense by SNMP Aditional/system.cpu.load.avg15[laLoad.3])/last(/PFSense by SNMP Aditional/pfsense.cpu.count)
+    - uuid: 6468fc20fe62435bae2151485fbad7db
+      name: SNMP walk Kea processes
+      type: SNMP_AGENT
+      snmp_oid: walk[1.3.6.1.2.1.25.4.2.1.2,1.3.6.1.2.1.25.4.2.1.7]
+      key: pfsense.additional.process.walk
+      delay: 1m
+      history: '0'
+      value_type: TEXT
+      preprocessing:
+      - type: SNMP_WALK_TO_JSON
+        parameters:
+        - hrSWRunName
+        - 1.3.6.1.2.1.25.4.2.1.2
+        - '0'
+        - hrSWRunStatus
+        - 1.3.6.1.2.1.25.4.2.1.7
+        - '0'
+      tags:
+      - tag: component
+        value: raw
+    macros:
+    - macro: '{$PFSENSE.MEMORY.UTIL.WARN}'
+      value: '90'
+      description: Estimated RAM utilization warning threshold (%).
+    - macro: '{$PFSENSE.MEMORY.UTIL.RECOVERY}'
+      value: '85'
+      description: Estimated RAM utilization recovery threshold (%).
+    - macro: '{$PFSENSE.SWAP.PFREE.MIN}'
+      value: '20'
+      description: Minimum free swap (%).
+    - macro: '{$PFSENSE.CPU.UTIL.WARN}'
+      value: '90'
+      description: CPU utilization warning threshold (%).
+    - macro: '{$PFSENSE.CPU.UTIL.RECOVERY}'
+      value: '80'
+      description: CPU utilization recovery threshold (%).
+    - macro: '{$PFSENSE.LOAD.PERCPU.WARN}'
+      value: '1.5'
+      description: Sustained load average per discovered logical CPU.
+    - macro: '{$PFSENSE.FS.PUSED.WARN}'
+      value: '80'
+      description: Filesystem usage warning threshold (%). Supports host overrides.
+    - macro: '{$PFSENSE.FS.PUSED.CRIT}'
+      value: '90'
+      description: Filesystem usage critical threshold (%).
+    - macro: '{$PFSENSE.FS.NAME.MATCHES}'
+      value: ^/.*
+      description: Discover only storage descriptions starting with a mount path.
+    - macro: '{$PFSENSE.FS.NAME.NOT_MATCHES}'
+      value: ^/dev(,|$)
+      description: Exclude devfs; override to omit other mounts.
+    - macro: '{$PFSENSE.KEA4.ENABLED}'
+      value: '1'
+      description: Set to 0 when Kea DHCPv4 is not expected.
+    - macro: '{$PFSENSE.KEA6.ENABLED}'
+      value: '0'
+      description: Set to 1 and enable the DHCPv6 item when Kea DHCPv6 is expected.
+    description: Complements the official PFSense by SNMP template. Uses UCD-SNMP-MIB and HOST-RESOURCES-MIB. Enable UCD, Host Resources and MibII on pfSense. RAM
+      availability is an estimate and may differ from the dashboard or ZFS ARC accounting. New CPU, swap and system OIDs require validation on the target appliance.
+      No Zabbix agent is required.
+    discovery_rules:
+    - uuid: 5656c83f365e41feb51386bf4bb843c1
+      name: CPU discovery
+      type: SNMP_AGENT
+      snmp_oid: discovery[{#CPU.LOAD},1.3.6.1.2.1.25.3.3.1.2]
+      key: pfsense.cpu.discovery
+      delay: 1h
+      item_prototypes:
+      - uuid: 5ef569c3ed004a278aa1ff25e2ef05ff
+        name: 'CPU {#SNMPINDEX}: Utilization'
+        type: SNMP_AGENT
+        snmp_oid: 1.3.6.1.2.1.25.3.3.1.2.{#SNMPINDEX}
+        key: pfsense.cpu.util[{#SNMPINDEX}]
+        delay: 1m
+        history: 7d
+        value_type: FLOAT
+        units: '%'
+        tags:
+        - tag: component
+          value: cpu
+    - uuid: 68363382831a405bb6a99b817cb46c3a
+      name: Mounted filesystem discovery
+      type: SNMP_AGENT
+      snmp_oid: discovery[{#FSNAME},1.3.6.1.2.1.25.2.3.1.3]
+      key: pfsense.fs.discovery
+      delay: 1h
+      filter:
+        evaltype: AND
+        conditions:
+        - macro: '{#FSNAME}'
+          value: '{$PFSENSE.FS.NAME.MATCHES}'
+          operator: MATCHES_REGEX
+        - macro: '{#FSNAME}'
+          value: '{$PFSENSE.FS.NAME.NOT_MATCHES}'
+          operator: NOT_MATCHES_REGEX
+      description: Mount path descriptions only. Excludes UMA/MALLOC and RAM. ZFS dataset capacities may overlap; do not sum them. Names include the full SNMP storage
+        description. Allocation units are collected per row.
+      item_prototypes:
+      - uuid: e1093b8620f440549fcab8991ebd52b8
+        name: 'FS [{#FSNAME}]: Allocation unit size'
+        type: SNMP_AGENT
+        snmp_oid: 1.3.6.1.2.1.25.2.3.1.4.{#SNMPINDEX}
+        key: pfsense.fs.units[{#SNMPINDEX}]
+        delay: 1m
+        history: 7d
+        value_type: UNSIGNED
+        tags:
+        - tag: component
+          value: storage
+        units: B
+      - uuid: f32e9731db164e33b89c20ba01de5ca7
+        name: 'FS [{#FSNAME}]: Size in allocation units'
+        type: SNMP_AGENT
+        snmp_oid: 1.3.6.1.2.1.25.2.3.1.5.{#SNMPINDEX}
+        key: pfsense.fs.size[{#SNMPINDEX}]
+        delay: 1m
+        history: 7d
+        value_type: UNSIGNED
+        tags:
+        - tag: component
+          value: storage
+      - uuid: 2b0477512d764cf8a54c602aa938ccf9
+        name: 'FS [{#FSNAME}]: Used allocation units'
+        type: SNMP_AGENT
+        snmp_oid: 1.3.6.1.2.1.25.2.3.1.6.{#SNMPINDEX}
+        key: pfsense.fs.used_units[{#SNMPINDEX}]
+        delay: 1m
+        history: 7d
+        value_type: UNSIGNED
+        tags:
+        - tag: component
+          value: storage
+      - uuid: cf28604279204ce2a04148cba49c5b63
+        name: 'FS [{#FSNAME}]: Total space'
+        type: CALCULATED
+        key: pfsense.fs.total[{#SNMPINDEX}]
+        delay: 1m
+        history: 7d
+        value_type: UNSIGNED
+        units: B
+        params: last(/PFSense by SNMP Aditional/pfsense.fs.size[{#SNMPINDEX}])*last(/PFSense by SNMP Aditional/pfsense.fs.units[{#SNMPINDEX}])
+        tags:
+        - tag: component
+          value: storage
+      - uuid: 867bbf9ab94a4041a05534756526dddc
+        name: 'FS [{#FSNAME}]: Used space'
+        type: CALCULATED
+        key: pfsense.fs.used[{#SNMPINDEX}]
+        delay: 1m
+        history: 7d
+        value_type: UNSIGNED
+        units: B
+        params: last(/PFSense by SNMP Aditional/pfsense.fs.used_units[{#SNMPINDEX}])*last(/PFSense by SNMP Aditional/pfsense.fs.units[{#SNMPINDEX}])
+        tags:
+        - tag: component
+          value: storage
+      - uuid: 06ff3b2b167440f4a3b8796453be48cd
+        name: 'FS [{#FSNAME}]: Free space'
+        type: CALCULATED
+        key: pfsense.fs.free[{#SNMPINDEX}]
+        delay: 1m
+        history: 7d
+        value_type: UNSIGNED
+        units: B
+        params: (last(/PFSense by SNMP Aditional/pfsense.fs.size[{#SNMPINDEX}])-last(/PFSense by SNMP Aditional/pfsense.fs.used_units[{#SNMPINDEX}]))*last(/PFSense
+          by SNMP Aditional/pfsense.fs.units[{#SNMPINDEX}])
+        tags:
+        - tag: component
+          value: storage
+      - uuid: bb4b04d537424bdaa6fe3e128f3a8ea0
+        name: 'FS [{#FSNAME}]: Space utilization'
+        type: CALCULATED
+        key: pfsense.fs.pused[{#SNMPINDEX}]
+        delay: 1m
+        history: 7d
+        value_type: FLOAT
+        units: '%'
+        params: 100*last(/PFSense by SNMP Aditional/pfsense.fs.used_units[{#SNMPINDEX}])/last(/PFSense by SNMP Aditional/pfsense.fs.size[{#SNMPINDEX}])
+        tags:
+        - tag: component
+          value: storage
+        trigger_prototypes:
+        - uuid: d22e4d939e364457a2717b6cedc98b9f
+          name: 'PFSense: FS [{#FSNAME}]: Space usage warn'
+          expression: min(/PFSense by SNMP Aditional/pfsense.fs.pused[{#SNMPINDEX}],5m)>{$PFSENSE.FS.PUSED.WARN}
+          priority: WARNING
           tags:
-            - tag: component
-              value: memory
-        - uuid: a791e49b7a3c4561ad710f360c873002
-          name: 'Free memory'
-          type: SNMP_AGENT
-          snmp_oid: '1.3.6.1.4.1.2021.4.6.0'
-          key: 'vm.memory.free[memAvailReal.0]'
-          delay: 1m
-          history: 7d
-          value_type: UNSIGNED
-          units: B
-          description: 'MIB: UCD-SNMP-MIB. memAvailReal.0 is reported in KiB and converted to bytes.'
-          preprocessing:
-            - type: MULTIPLIER
-              parameters:
-                - '1024'
+          - tag: scope
+            value: performance
+          recovery_mode: RECOVERY_EXPRESSION
+          recovery_expression: max(/PFSense by SNMP Aditional/pfsense.fs.pused[{#SNMPINDEX}],5m)<({$PFSENSE.FS.PUSED.WARN}-5)
+          dependencies:
+          - name: 'PFSense: FS [{#FSNAME}]: Space usage crit'
+            expression: min(/PFSense by SNMP Aditional/pfsense.fs.pused[{#SNMPINDEX}],5m)>{$PFSENSE.FS.PUSED.CRIT}
+            recovery_expression: max(/PFSense by SNMP Aditional/pfsense.fs.pused[{#SNMPINDEX}],5m)<({$PFSENSE.FS.PUSED.CRIT}-5)
+        - uuid: 3bad007eb90c4217880dfdd4a6a0edbb
+          name: 'PFSense: FS [{#FSNAME}]: Space usage crit'
+          expression: min(/PFSense by SNMP Aditional/pfsense.fs.pused[{#SNMPINDEX}],5m)>{$PFSENSE.FS.PUSED.CRIT}
+          priority: HIGH
           tags:
-            - tag: component
-              value: memory
-        - uuid: a791e49b7a3c4561ad710f360c873003
-          name: 'Memory buffers'
-          type: SNMP_AGENT
-          snmp_oid: '1.3.6.1.4.1.2021.4.14.0'
-          key: 'vm.memory.buffers[memBuffer.0]'
-          delay: 1m
-          history: 7d
-          value_type: UNSIGNED
-          units: B
-          description: 'MIB: UCD-SNMP-MIB. memBuffer.0 is reported in KiB and converted to bytes.'
-          preprocessing:
-            - type: MULTIPLIER
-              parameters:
-                - '1024'
-          tags:
-            - tag: component
-              value: memory
-        - uuid: a791e49b7a3c4561ad710f360c873004
-          name: 'Cached memory'
-          type: SNMP_AGENT
-          snmp_oid: '1.3.6.1.4.1.2021.4.15.0'
-          key: 'vm.memory.cached[memCached.0]'
-          delay: 1m
-          history: 7d
-          value_type: UNSIGNED
-          units: B
-          description: 'MIB: UCD-SNMP-MIB. memCached.0 is reported in KiB and converted to bytes.'
-          preprocessing:
-            - type: MULTIPLIER
-              parameters:
-                - '1024'
-          tags:
-            - tag: component
-              value: memory
-        - uuid: e758fa0f02c5413fba36ad7831680551
-          name: 'Kea-DHCP4 server status'
-          type: SNMP_AGENT
-          snmp_oid: '.1.3.6.1.2.1.25.4.2.1.7["index",".1.3.6.1.2.1.25.4.2.1.2","kea-dhcp4"]'
-          key: pfsense.keadhcp4.status
-          history: 7d
-          description: |
-            MIB: HOST-RESOURCES-MIB
-            DHCP process status: 1=running, 2=runnable, 3=waiting for an event, 4=invalid. Value 0 indicates a failed SNMP lookup or an unsupported item; it does not prove the service has stopped.
-          preprocessing:
-            - type: CHECK_NOT_SUPPORTED
-              parameters:
-                - '-1'
-              error_handler: CUSTOM_VALUE
-              error_handler_params: '0'
-          tags:
-            - tag: component
-              value: application
-          triggers:
-            - uuid: 9f806942ca2e422b9236af30e2ee587f
-              expression: 'last(/PFSense by SNMP Aditional/pfsense.keadhcp4.status)=0 or last(/PFSense by SNMP Aditional/pfsense.keadhcp4.status)=4'
-              name: 'PFSense: Kea-DHCP4 process unavailable or SNMP lookup failed'
-              opdata: 'Current state: {ITEM.LASTVALUE1}'
-              priority: AVERAGE
-              description: 'Please check DHCP server settings https://docs.netgate.com/pfsense/en/latest/services/dhcp/index.html'
-              tags:
-                - tag: scope
-                  value: availability
-        - uuid: 5b5438166b2347bcb991caf8ddc319b1
-          name: 'Kea-DHCP6 server status'
-          type: SNMP_AGENT
-          snmp_oid: '.1.3.6.1.2.1.25.4.2.1.7["index",".1.3.6.1.2.1.25.4.2.1.2","kea-dhcp6"]'
-          key: pfsense.keadhcp6.status
-          history: 7d
-          status: DISABLED
-          description: |
-            MIB: HOST-RESOURCES-MIB
-            DHCP process status: 1=running, 2=runnable, 3=waiting for an event, 4=invalid. Value 0 indicates a failed SNMP lookup or an unsupported item; it does not prove the service has stopped.
-          preprocessing:
-            - type: CHECK_NOT_SUPPORTED
-              parameters:
-                - '-1'
-              error_handler: CUSTOM_VALUE
-              error_handler_params: '0'
-          tags:
-            - tag: component
-              value: application
-          triggers:
-            - uuid: 89bb833f3f6c48b780cef329ce1f1850
-              expression: 'last(/PFSense by SNMP Aditional/pfsense.keadhcp6.status)=0 or last(/PFSense by SNMP Aditional/pfsense.keadhcp6.status)=4'
-              name: 'PFSense: Kea-DHCP6 process unavailable or SNMP lookup failed'
-              opdata: 'Current state: {ITEM.LASTVALUE1}'
-              priority: AVERAGE
-              description: 'Please check DHCP server settings https://docs.netgate.com/pfsense/en/latest/services/dhcp/index.html'
-              tags:
-                - tag: scope
-                  value: availability
-        - uuid: fd9837df2835429d992c4ccec89dafa1
-          name: 'Load average (1m avg)'
-          type: DEPENDENT
-          key: 'system.cpu.load.avg1[laLoad.1]'
-          value_type: FLOAT
-          description: 'MIB: UCD-SNMP-MIB'
-          preprocessing:
-            - type: JSONPATH
-              parameters:
-                - '$[?(@.laName == ''Load-1'')].laLoad.first()'
-          master_item:
-            key: system.cpu.load.walk
-          tags:
-            - tag: component
-              value: cpu
-        - uuid: 8ba9c82416324f4580cff32ae79b7a3b
-          name: 'Load average (5m avg)'
-          type: DEPENDENT
-          key: 'system.cpu.load.avg5[laLoad.2]'
-          value_type: FLOAT
-          description: 'MIB: UCD-SNMP-MIB'
-          preprocessing:
-            - type: JSONPATH
-              parameters:
-                - '$[?(@.laName == ''Load-5'')].laLoad.first()'
-          master_item:
-            key: system.cpu.load.walk
-          tags:
-            - tag: component
-              value: cpu
-        - uuid: 61b52cb29fc341f786fbb4b96ab9bef3
-          name: 'Load average (15m avg)'
-          type: DEPENDENT
-          key: 'system.cpu.load.avg15[laLoad.3]'
-          value_type: FLOAT
-          description: 'MIB: UCD-SNMP-MIB'
-          preprocessing:
-            - type: JSONPATH
-              parameters:
-                - '$[?(@.laName == ''Load-15'')].laLoad.first()'
-          master_item:
-            key: system.cpu.load.walk
-          tags:
-            - tag: component
-              value: cpu
-        - uuid: 032a38f733be4042acf579e5a9c12413
-          name: 'SNMP walk CPU load averages'
-          type: SNMP_AGENT
-          snmp_oid: 'walk[1.3.6.1.4.1.2021.10.1.2,1.3.6.1.4.1.2021.10.1.3]'
-          key: system.cpu.load.walk
-          value_type: TEXT
-          description: |
-            MIB: UCD-SNMP-MIB
-            SNMP walk through laTable. The collected data used in dependent CPU load average items.
-          preprocessing:
-            - type: SNMP_WALK_TO_JSON
-              parameters:
-                - laName
-                - 1.3.6.1.4.1.2021.10.1.2
-                - '0'
-                - laLoad
-                - 1.3.6.1.4.1.2021.10.1.3
-                - '0'
-          tags:
-            - tag: component
-              value: cpu
-            - tag: component
-              value: raw
-        - uuid: cf9bd4c5fc584703bbe0ea9f1ca3f68e
-          name: 'Memory utilization'
-          type: CALCULATED
-          key: 'vm.memory.util[snmp]'
-          value_type: FLOAT
-          units: '%'
-          params: '(last(//vm.memory.total[memTotalReal.0])-(last(//vm.memory.free[memAvailReal.0])+last(//vm.memory.buffers[memBuffer.0])+last(//vm.memory.cached[memCached.0])))/last(//vm.memory.total[memTotalReal.0])*100'
-          description: 'Please note that memory utilization is a rough estimate, since memory available is calculated as free+buffers+cached, which is not 100% accurate. This estimate may differ from the pfSense dashboard, particularly with ZFS ARC.'
-          tags:
-            - tag: component
-              value: memory
+          - tag: scope
+            value: performance
+          recovery_mode: RECOVERY_EXPRESSION
+          recovery_expression: max(/PFSense by SNMP Aditional/pfsense.fs.pused[{#SNMPINDEX}],5m)<({$PFSENSE.FS.PUSED.CRIT}-5)
+      graph_prototypes:
+      - uuid: e8ccd1540e194008892d700511471d1d
+        name: 'FS [{#FSNAME}]: Space usage'
+        ymin_type_1: FIXED
+        graph_items:
+        - sortorder: '0'
+          color: 199C0D
+          item:
+            host: PFSense by SNMP Aditional
+            key: pfsense.fs.total[{#SNMPINDEX}]
+        - sortorder: '1'
+          color: F63100
+          item:
+            host: PFSense by SNMP Aditional
+            key: pfsense.fs.used[{#SNMPINDEX}]
+        - sortorder: '2'
+          color: 2774A4
+          item:
+            host: PFSense by SNMP Aditional
+            key: pfsense.fs.free[{#SNMPINDEX}]
+    dashboards:
+    - uuid: 06eebb37a87e44cb8091c3aec7020f9d
+      name: System overview
+      pages:
+      - widgets:
+        - type: graph
+          x: '0'
+          y: '0'
+          width: '36'
+          height: '5'
+          fields:
+          - type: GRAPH
+            name: graphid.0
+            value:
+              host: PFSense by SNMP Aditional
+              name: 'PFSense additional: Memory'
+          - type: STRING
+            name: reference
+            value: PFS00
+        - type: graph
+          x: '36'
+          y: '0'
+          width: '36'
+          height: '5'
+          fields:
+          - type: GRAPH
+            name: graphid.0
+            value:
+              host: PFSense by SNMP Aditional
+              name: 'PFSense additional: CPU utilization'
+          - type: STRING
+            name: reference
+            value: PFS01
+        - type: graph
+          x: '0'
+          y: '5'
+          width: '36'
+          height: '5'
+          fields:
+          - type: GRAPH
+            name: graphid.0
+            value:
+              host: PFSense by SNMP Aditional
+              name: 'PFSense additional: CPU load'
+          - type: STRING
+            name: reference
+            value: PFS02
+        - type: graph
+          x: '36'
+          y: '5'
+          width: '36'
+          height: '5'
+          fields:
+          - type: GRAPH
+            name: graphid.0
+            value:
+              host: PFSense by SNMP Aditional
+              name: 'PFSense additional: Swap'
+          - type: STRING
+            name: reference
+            value: PFS03
+  graphs:
+  - uuid: a2b5df7a0ce8496ca105ab406cb341cf
+    name: 'PFSense additional: Memory'
+    ymin_type_1: FIXED
+    graph_items:
+    - sortorder: '0'
+      color: 199C0D
+      item:
+        host: PFSense by SNMP Aditional
+        key: vm.memory.total[memTotalReal.0]
+    - sortorder: '1'
+      color: F63100
+      item:
+        host: PFSense by SNMP Aditional
+        key: vm.memory.available[snmp]
+    - sortorder: '2'
+      color: 2774A4
+      item:
+        host: PFSense by SNMP Aditional
+        key: vm.memory.free[memAvailReal.0]
+    - sortorder: '3'
+      color: F7941D
+      item:
+        host: PFSense by SNMP Aditional
+        key: vm.memory.cached[memCached.0]
+  - uuid: a95cebeb350f42e6adf596ebf494ebfe
+    name: 'PFSense additional: CPU utilization'
+    ymin_type_1: FIXED
+    graph_items:
+    - sortorder: '0'
+      color: 199C0D
+      item:
+        host: PFSense by SNMP Aditional
+        key: pfsense.cpu.util
+  - uuid: abc4c2cacd7141ea98cd4a1386e3e51d
+    name: 'PFSense additional: CPU load'
+    ymin_type_1: FIXED
+    graph_items:
+    - sortorder: '0'
+      color: 199C0D
+      item:
+        host: PFSense by SNMP Aditional
+        key: system.cpu.load.avg1[laLoad.1]
+    - sortorder: '1'
+      color: F63100
+      item:
+        host: PFSense by SNMP Aditional
+        key: system.cpu.load.avg5[laLoad.2]
+    - sortorder: '2'
+      color: 2774A4
+      item:
+        host: PFSense by SNMP Aditional
+        key: system.cpu.load.avg15[laLoad.3]
+  - uuid: 85fefc0e644f4d5a995c9d86797c4598
+    name: 'PFSense additional: Swap'
+    ymin_type_1: FIXED
+    graph_items:
+    - sortorder: '0'
+      color: 199C0D
+      item:
+        host: PFSense by SNMP Aditional
+        key: system.swap.total[snmp]
+    - sortorder: '1'
+      color: F63100
+      item:
+        host: PFSense by SNMP Aditional
+        key: system.swap.free[snmp]
