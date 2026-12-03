@@ -10,15 +10,83 @@ zabbix_export:
       groups:
         - name: Templates
       items:
+        - uuid: a791e49b7a3c4561ad710f360c873001
+          name: 'Total memory'
+          type: SNMP_AGENT
+          snmp_oid: '1.3.6.1.4.1.2021.4.5.0'
+          key: 'vm.memory.total[memTotalReal.0]'
+          delay: 1m
+          history: 7d
+          value_type: UNSIGNED
+          units: B
+          description: 'MIB: UCD-SNMP-MIB. memTotalReal.0 is reported in KiB and converted to bytes.'
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '1024'
+          tags:
+            - tag: component
+              value: memory
+        - uuid: a791e49b7a3c4561ad710f360c873002
+          name: 'Free memory'
+          type: SNMP_AGENT
+          snmp_oid: '1.3.6.1.4.1.2021.4.6.0'
+          key: 'vm.memory.free[memAvailReal.0]'
+          delay: 1m
+          history: 7d
+          value_type: UNSIGNED
+          units: B
+          description: 'MIB: UCD-SNMP-MIB. memAvailReal.0 is reported in KiB and converted to bytes.'
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '1024'
+          tags:
+            - tag: component
+              value: memory
+        - uuid: a791e49b7a3c4561ad710f360c873003
+          name: 'Memory buffers'
+          type: SNMP_AGENT
+          snmp_oid: '1.3.6.1.4.1.2021.4.14.0'
+          key: 'vm.memory.buffers[memBuffer.0]'
+          delay: 1m
+          history: 7d
+          value_type: UNSIGNED
+          units: B
+          description: 'MIB: UCD-SNMP-MIB. memBuffer.0 is reported in KiB and converted to bytes.'
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '1024'
+          tags:
+            - tag: component
+              value: memory
+        - uuid: a791e49b7a3c4561ad710f360c873004
+          name: 'Cached memory'
+          type: SNMP_AGENT
+          snmp_oid: '1.3.6.1.4.1.2021.4.15.0'
+          key: 'vm.memory.cached[memCached.0]'
+          delay: 1m
+          history: 7d
+          value_type: UNSIGNED
+          units: B
+          description: 'MIB: UCD-SNMP-MIB. memCached.0 is reported in KiB and converted to bytes.'
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '1024'
+          tags:
+            - tag: component
+              value: memory
         - uuid: e758fa0f02c5413fba36ad7831680551
           name: 'Kea-DHCP4 server status'
           type: SNMP_AGENT
-          snmp_oid: '.1.3.6.1.2.1.25.4.2.1.7["index",".1.3.6.1.2.1.25.4.2.1.2","kea-dhcp4"]​'
+          snmp_oid: '.1.3.6.1.2.1.25.4.2.1.7["index",".1.3.6.1.2.1.25.4.2.1.2","kea-dhcp4"]'
           key: pfsense.keadhcp4.status
           history: 7d
           description: |
             MIB: HOST-RESOURCES-MIB
-            The status of DHCP server process.
+            DHCP process status: 1=running, 2=runnable, 3=waiting for an event, 4=invalid. Value 0 indicates a failed SNMP lookup or an unsupported item; it does not prove the service has stopped.
           preprocessing:
             - type: CHECK_NOT_SUPPORTED
               parameters:
@@ -30,8 +98,8 @@ zabbix_export:
               value: application
           triggers:
             - uuid: 9f806942ca2e422b9236af30e2ee587f
-              expression: 'last(/PFSense by SNMP Aditional/pfsense.keadhcp4.status)=0'
-              name: 'PFSense: Kea-DHCP4 server is not running'
+              expression: 'last(/PFSense by SNMP Aditional/pfsense.keadhcp4.status)=0 or last(/PFSense by SNMP Aditional/pfsense.keadhcp4.status)=4'
+              name: 'PFSense: Kea-DHCP4 process unavailable or SNMP lookup failed'
               opdata: 'Current state: {ITEM.LASTVALUE1}'
               priority: AVERAGE
               description: 'Please check DHCP server settings https://docs.netgate.com/pfsense/en/latest/services/dhcp/index.html'
@@ -41,13 +109,13 @@ zabbix_export:
         - uuid: 5b5438166b2347bcb991caf8ddc319b1
           name: 'Kea-DHCP6 server status'
           type: SNMP_AGENT
-          snmp_oid: '.1.3.6.1.2.1.25.4.2.1.7["index",".1.3.6.1.2.1.25.4.2.1.2","kea-dhcp6"]​'
+          snmp_oid: '.1.3.6.1.2.1.25.4.2.1.7["index",".1.3.6.1.2.1.25.4.2.1.2","kea-dhcp6"]'
           key: pfsense.keadhcp6.status
           history: 7d
           status: DISABLED
           description: |
             MIB: HOST-RESOURCES-MIB
-            The status of DHCP server process.
+            DHCP process status: 1=running, 2=runnable, 3=waiting for an event, 4=invalid. Value 0 indicates a failed SNMP lookup or an unsupported item; it does not prove the service has stopped.
           preprocessing:
             - type: CHECK_NOT_SUPPORTED
               parameters:
@@ -59,8 +127,8 @@ zabbix_export:
               value: application
           triggers:
             - uuid: 89bb833f3f6c48b780cef329ce1f1850
-              expression: 'last(/PFSense by SNMP Aditional/pfsense.keadhcp6.status)=0'
-              name: 'PFSense: Kea-DHCP6 server is not running'
+              expression: 'last(/PFSense by SNMP Aditional/pfsense.keadhcp6.status)=0 or last(/PFSense by SNMP Aditional/pfsense.keadhcp6.status)=4'
+              name: 'PFSense: Kea-DHCP6 process unavailable or SNMP lookup failed'
               opdata: 'Current state: {ITEM.LASTVALUE1}'
               priority: AVERAGE
               description: 'Please check DHCP server settings https://docs.netgate.com/pfsense/en/latest/services/dhcp/index.html'
@@ -142,7 +210,7 @@ zabbix_export:
           value_type: FLOAT
           units: '%'
           params: '(last(//vm.memory.total[memTotalReal.0])-(last(//vm.memory.free[memAvailReal.0])+last(//vm.memory.buffers[memBuffer.0])+last(//vm.memory.cached[memCached.0])))/last(//vm.memory.total[memTotalReal.0])*100'
-          description: 'Please note that memory utilization is a rough estimate, since memory available is calculated as free+buffers+cached, which is not 100% accurate, but the best we can get using SNMP.'
+          description: 'Please note that memory utilization is a rough estimate, since memory available is calculated as free+buffers+cached, which is not 100% accurate. This estimate may differ from the pfSense dashboard, particularly with ZFS ARC.'
           tags:
             - tag: component
               value: memory
